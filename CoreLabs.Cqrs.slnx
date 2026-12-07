@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="CoreLabs.Cqrs/CoreLabs.Cqrs.csproj" />
+  <Project Path="CoreLabs.Cqrs.UnitTests/CoreLabs.Cqrs.UnitTests.csproj" />
+</Solution>

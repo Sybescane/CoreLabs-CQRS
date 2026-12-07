@@ -1,0 +1,28 @@
+# Build results
+bin/
+obj/
+artifacts/
+out/
+
+# Rider / IntelliJ
+.idea/
+
+# Visual Studio
+.vs/
+*.rsuser
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# macOS
+.DS_Store
+
+# Test results
+TestResults/
+*.trx
+
+# Coverage
+coverage*.xml
+coverage*.json
+*.coverage
