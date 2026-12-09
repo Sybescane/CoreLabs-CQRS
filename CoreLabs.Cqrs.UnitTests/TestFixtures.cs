@@ -210,3 +210,5 @@ public sealed class CustomLoggingBehavior<TCommand> : ICommandPipelineBehavior<T
 
 public sealed class NotACommandBehavior<TCommand>
     where TCommand : ICommand;
+
+public sealed record OrphanQuery : IQuery<string>;
