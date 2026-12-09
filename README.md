@@ -49,6 +49,27 @@ var order = await dispatcher.Query(new GetOrderQuery(orderId));
 Each command or query must have exactly one handler; duplicate registrations throw
 at registration time.
 
+## Assembly scanning and options
+
+Instead of registering handlers one by one, scan assemblies:
+
+```csharp
+services.AddCqrs(options =>
+{
+    options.RegisterHandlersFromAssemblyContaining<CreateOrderCommand>();
+    options.HandlerLifetime = ServiceLifetime.Scoped; // default; Singleton and Transient also supported
+    options.AddOpenBehavior(typeof(ValidationBehavior<>)); // kind inferred from the interface
+});
+```
+
+To catch missing or duplicate handlers at startup instead of the first dispatch, validate
+the container once during application start:
+
+```csharp
+var app = builder.Build();
+app.Services.ValidateCqrsHandlers(); // throws listing every violation
+```
+
 ## Pipeline behaviors
 
 Behaviors wrap handler execution and run in registration order:
@@ -83,6 +104,18 @@ services.AddMetricsBehavior(); // records into ICqrsMetrics
 counter `cqrs_operations_total` and histogram `cqrs_operation_duration_ms` under the meter
 `CqrsMetrics.MeterName`) unless you registered your own `ICqrsMetrics` — custom implementations
 are never replaced.
+
+## Tracing
+
+`AddTracingBehavior` creates an `Activity` span per operation with `cqrs.kind`,
+`cqrs.operation` and `cqrs.result` tags. Hook it up to OpenTelemetry:
+
+```csharp
+services.AddTracingBehavior();
+
+builder.Services.AddOpenTelemetry()
+    .WithTracing(tracing => tracing.AddSource(CqrsDiagnostics.ActivitySourceName));
+```
 
 ## Trimming and NativeAOT
 

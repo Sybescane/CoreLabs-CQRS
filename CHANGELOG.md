@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `CqrsOptions` for `AddCqrs`: assembly scanning (`RegisterHandlersFromAssembly` /
+  `RegisterHandlersFromAssemblyContaining<T>`), configurable handler lifetime and
+  `AddOpenBehavior` with behavior kind inference.
+- Startup validation: `provider.ValidateCqrsHandlers()` reports requests without a handler
+  or with more than one handler.
+- Tracing behaviors (`AddTracingBehavior`) creating an `Activity` span per operation via
+  `CqrsDiagnostics.ActivitySource` for OpenTelemetry integration.
+
 ## [1.0.0] - 2026-12-07
 
 ### Added

@@ -9,12 +9,81 @@ namespace CoreLabs.Cqrs;
 public static class CqrsRegistration
 {
     /// <summary>
-    /// Registers the dispatcher and the default no-op metrics sink.
+    /// Registers the dispatcher and the default no-op metrics sink. Use
+    /// <paramref name="configure"/> to scan assemblies for handlers, change the handler
+    /// lifetime and add open behaviors in one place.
     /// </summary>
-    public static IServiceCollection AddCqrs(this IServiceCollection services)
+    public static IServiceCollection AddCqrs(
+        this IServiceCollection services,
+        Action<CqrsOptions>? configure = null)
     {
+        var options = new CqrsOptions();
+        configure?.Invoke(options);
+
         services.TryAddScoped<IDispatcher, Dispatcher>();
         services.TryAddSingleton<ICqrsMetrics, NoopCqrsMetrics>();
+
+        services.Replace(ServiceDescriptor.Singleton(options));
+
+        var registry = GetRegistry(services) ?? new CqrsRequestRegistry();
+        services.Replace(ServiceDescriptor.Singleton(registry));
+
+        foreach (var behaviorType in options.OpenBehaviors)
+        {
+            services.AddOpenBehavior(behaviorType);
+        }
+
+        CqrsAssemblyScanner.RegisterHandlers(
+            services,
+            options.HandlerAssemblies,
+            options.HandlerLifetime,
+            registry);
+
+        return services;
+    }
+
+    /// <summary>
+    /// Adds an open-generic pipeline behavior. The behavior kind (command, command with result
+    /// or query) is inferred from the implemented interface.
+    /// </summary>
+    public static IServiceCollection AddOpenBehavior(
+        this IServiceCollection services,
+        Type behaviorType)
+    {
+        ArgumentNullException.ThrowIfNull(behaviorType);
+
+        var registered = false;
+
+        foreach (var interfaceType in behaviorType.GetInterfaces())
+        {
+            if (!interfaceType.IsGenericType)
+                continue;
+
+            var definition = interfaceType.GetGenericTypeDefinition();
+
+            if (definition == typeof(ICommandPipelineBehavior<>))
+            {
+                services.AddCommandBehavior(behaviorType);
+                registered = true;
+            }
+            else if (definition == typeof(ICommandPipelineBehavior<,>))
+            {
+                services.AddCommandResultBehavior(behaviorType);
+                registered = true;
+            }
+            else if (definition == typeof(IQueryPipelineBehavior<,>))
+            {
+                services.AddQueryBehavior(behaviorType);
+                registered = true;
+            }
+        }
+
+        if (!registered)
+        {
+            throw new ArgumentException(
+                $"Behavior type {behaviorType.Name} must implement one of the pipeline behavior interfaces.",
+                nameof(behaviorType));
+        }
 
         return services;
     }
@@ -100,6 +169,19 @@ public static class CqrsRegistration
     }
 
     /// <summary>
+    /// Adds tracing pipeline behaviors that create an <see cref="System.Diagnostics.Activity"/>
+    /// span per operation via <see cref="CqrsDiagnostics.ActivitySource"/>.
+    /// </summary>
+    public static IServiceCollection AddTracingBehavior(this IServiceCollection services)
+    {
+        services.AddCommandBehavior(typeof(TracingCommandPipelineBehavior<>));
+        services.AddCommandResultBehavior(typeof(TracingCommandPipelineBehavior<,>));
+        services.AddQueryBehavior(typeof(TracingQueryPipelineBehavior<,>));
+
+        return services;
+    }
+
+    /// <summary>
     /// Registers a handler for a command without a result.
     /// Each command must have exactly one handler.
     /// </summary>
@@ -109,7 +191,11 @@ public static class CqrsRegistration
         where THandler : class, ICommandHandler<TCommand>
     {
         ThrowIfHandlerAlreadyRegistered(services, typeof(ICommandHandler<TCommand>));
-        services.AddScoped<ICommandHandler<TCommand>, THandler>();
+        services.Add(new ServiceDescriptor(
+            typeof(ICommandHandler<TCommand>),
+            typeof(THandler),
+            GetHandlerLifetime(services)));
+        GetRegistry(services)?.Add(typeof(TCommand), typeof(ICommandHandler<TCommand>));
         return services;
     }
 
@@ -123,7 +209,11 @@ public static class CqrsRegistration
         where THandler : class, ICommandHandler<TCommand, TResult>
     {
         ThrowIfHandlerAlreadyRegistered(services, typeof(ICommandHandler<TCommand, TResult>));
-        services.AddScoped<ICommandHandler<TCommand, TResult>, THandler>();
+        services.Add(new ServiceDescriptor(
+            typeof(ICommandHandler<TCommand, TResult>),
+            typeof(THandler),
+            GetHandlerLifetime(services)));
+        GetRegistry(services)?.Add(typeof(TCommand), typeof(ICommandHandler<TCommand, TResult>));
         return services;
     }
 
@@ -137,8 +227,26 @@ public static class CqrsRegistration
         where THandler : class, IQueryHandler<TQuery, TResult>
     {
         ThrowIfHandlerAlreadyRegistered(services, typeof(IQueryHandler<TQuery, TResult>));
-        services.AddScoped<IQueryHandler<TQuery, TResult>, THandler>();
+        services.Add(new ServiceDescriptor(
+            typeof(IQueryHandler<TQuery, TResult>),
+            typeof(THandler),
+            GetHandlerLifetime(services)));
+        GetRegistry(services)?.Add(typeof(TQuery), typeof(IQueryHandler<TQuery, TResult>));
         return services;
+    }
+
+    private static ServiceLifetime GetHandlerLifetime(IServiceCollection services)
+    {
+        return services.LastOrDefault(descriptor => descriptor.ServiceType == typeof(CqrsOptions))
+                   ?.ImplementationInstance is CqrsOptions options
+            ? options.HandlerLifetime
+            : ServiceLifetime.Scoped;
+    }
+
+    private static CqrsRequestRegistry? GetRegistry(IServiceCollection services)
+    {
+        return services.LastOrDefault(descriptor => descriptor.ServiceType == typeof(CqrsRequestRegistry))
+            ?.ImplementationInstance as CqrsRequestRegistry;
     }
 
     private static void ThrowIfHandlerAlreadyRegistered(IServiceCollection services, Type serviceType)
