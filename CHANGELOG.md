@@ -14,6 +14,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `AddLoggingBehavior`/`AddMetricsBehavior` calls) now throws an `InvalidOperationException`
   at registration time instead of silently executing the behavior twice.
 
+### Deprecated
+
+- `AddLoggingBehavior(Type?, Type?, Type?)` and `AddMetricsBehavior(Type?, Type?, Type?)` —
+  use the new parameterless overloads or `AddCqrs(options => options.AddOpenBehavior(...))`
+  instead. The obsolete overloads keep working and will be removed in version 2.0.
+
 ## [1.1.1] - 2026-12-09
 
 ### Fixed

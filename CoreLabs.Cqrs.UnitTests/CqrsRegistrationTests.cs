@@ -45,7 +45,9 @@ public sealed class CqrsRegistrationTests
 
         services.AddLogging();
         services.AddCqrs();
+#pragma warning disable CS0618 // legacy overload kept functional until 2.0
         services.AddLoggingBehavior(commandBehaviorType: typeof(CustomLoggingBehavior<>));
+#pragma warning restore CS0618
 
         using var provider = services.BuildServiceProvider();
 
