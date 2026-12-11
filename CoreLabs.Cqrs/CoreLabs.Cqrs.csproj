@@ -11,6 +11,7 @@
     <Description>Lightweight in-process CQRS dispatcher (mediator) for .NET: commands, queries and pipeline behaviors with logging and metrics.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>icon.png</PackageIcon>
     <PackageTags>cqrs;mediator;commands;queries;dispatcher;pipeline;behaviors</PackageTags>
     <RepositoryType>git</RepositoryType>
     <RepositoryUrl>https://github.com/Sybescane/CoreLabs-CQRS</RepositoryUrl>
@@ -28,6 +29,7 @@
 
   <ItemGroup>
     <None Include="..\README.md" Pack="true" PackagePath="\" />
+    <None Include="..\icon.png" Pack="true" PackagePath="\" />
   </ItemGroup>
 
 </Project>

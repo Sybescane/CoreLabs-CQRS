@@ -1,5 +1,7 @@
 # CoreLabs.Cqrs
 
+![CoreLabs.Cqrs logo](icon.png)
+
 [![CI](https://github.com/Sybescane/CoreLabs-CQRS/actions/workflows/ci.yml/badge.svg)](https://github.com/Sybescane/CoreLabs-CQRS/actions/workflows/ci.yml)
 [![NuGet](https://img.shields.io/nuget/v/CoreLabs.Cqrs.svg)](https://www.nuget.org/packages/CoreLabs.Cqrs)
 
