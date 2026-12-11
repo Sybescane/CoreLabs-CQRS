@@ -44,7 +44,8 @@ public static class CqrsRegistration
 
     /// <summary>
     /// Adds an open-generic pipeline behavior. The behavior kind (command, command with result
-    /// or query) is inferred from the implemented interface.
+    /// or query) is inferred from the implemented interface. Registering the same behavior type
+    /// twice throws an <see cref="InvalidOperationException"/>.
     /// </summary>
     public static IServiceCollection AddOpenBehavior(
         this IServiceCollection services,
@@ -89,7 +90,8 @@ public static class CqrsRegistration
     }
 
     /// <summary>
-    /// Adds an open-generic behavior for commands without a result.
+    /// Adds an open-generic behavior for commands without a result. Registering the same
+    /// behavior type twice throws an <see cref="InvalidOperationException"/>.
     /// </summary>
     public static IServiceCollection AddCommandBehavior(
         this IServiceCollection services,
@@ -100,7 +102,8 @@ public static class CqrsRegistration
     }
 
     /// <summary>
-    /// Adds an open-generic behavior for commands with a result.
+    /// Adds an open-generic behavior for commands with a result. Registering the same
+    /// behavior type twice throws an <see cref="InvalidOperationException"/>.
     /// </summary>
     public static IServiceCollection AddCommandResultBehavior(
         this IServiceCollection services,
@@ -111,7 +114,8 @@ public static class CqrsRegistration
     }
 
     /// <summary>
-    /// Adds an open-generic behavior for queries.
+    /// Adds an open-generic behavior for queries. Registering the same behavior type twice
+    /// throws an <see cref="InvalidOperationException"/>.
     /// </summary>
     public static IServiceCollection AddQueryBehavior(
         this IServiceCollection services,
@@ -286,6 +290,14 @@ public static class CqrsRegistration
             throw new ArgumentException(
                 $"Behavior type {implementationType.Name} must implement {serviceType.Name}.",
                 nameof(implementationType));
+        }
+
+        if (services.Any(descriptor =>
+                descriptor.ServiceType == serviceType && descriptor.ImplementationType == implementationType))
+        {
+            throw new InvalidOperationException(
+                $"Behavior type {implementationType.FullName} is already registered for {serviceType.FullName}. " +
+                "Each behavior executes once per registration; remove the duplicate registration.");
         }
 
         services.AddScoped(serviceType, implementationType);

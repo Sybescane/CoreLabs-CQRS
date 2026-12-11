@@ -90,6 +90,8 @@ services.AddCommandBehavior(typeof(ValidationBehavior<>));
 ```
 
 Use `AddCommandResultBehavior` for commands with a result and `AddQueryBehavior` for queries.
+Registering the same behavior type twice throws at registration time — a duplicate behavior
+would otherwise run twice in the pipeline.
 
 ## Logging and metrics
 

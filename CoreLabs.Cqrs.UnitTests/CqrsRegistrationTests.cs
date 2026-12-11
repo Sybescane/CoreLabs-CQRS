@@ -129,4 +129,69 @@ public sealed class CqrsRegistrationTests
 
         Assert.IsType<CqrsMetrics>(provider.GetRequiredService<ICqrsMetrics>());
     }
+
+    [Fact]
+    public void AddCommandBehavior_WhenSameBehaviorAlreadyRegistered_Throws()
+    {
+        var services = new ServiceCollection();
+
+        services.AddCommandBehavior(typeof(FirstBehavior<>));
+
+        Assert.Throws<InvalidOperationException>(
+            () => services.AddCommandBehavior(typeof(FirstBehavior<>)));
+    }
+
+    [Fact]
+    public void AddCommandBehavior_WhenDifferentBehaviorRegistered_AllowsBoth()
+    {
+        var services = new ServiceCollection();
+
+        services.AddCommandBehavior(typeof(FirstBehavior<>));
+        services.AddCommandBehavior(typeof(SecondBehavior<>));
+
+        Assert.Equal(
+            2,
+            services.Count(descriptor => descriptor.ServiceType == typeof(ICommandPipelineBehavior<>)));
+    }
+
+    [Fact]
+    public void AddQueryBehavior_WhenSameBehaviorAlreadyRegistered_Throws()
+    {
+        var services = new ServiceCollection();
+
+        services.AddQueryBehavior(typeof(FirstQueryBehavior<,>));
+
+        Assert.Throws<InvalidOperationException>(
+            () => services.AddQueryBehavior(typeof(FirstQueryBehavior<,>)));
+    }
+
+    [Fact]
+    public void AddOpenBehavior_WhenSameBehaviorAlreadyRegistered_Throws()
+    {
+        var services = new ServiceCollection();
+
+        services.AddOpenBehavior(typeof(FirstBehavior<>));
+
+        Assert.Throws<InvalidOperationException>(
+            () => services.AddOpenBehavior(typeof(FirstBehavior<>)));
+    }
+
+    [Fact]
+    public void AddCqrs_WhenOptionsBehaviorDuplicatesManualRegistration_Throws()
+    {
+        var services = new ServiceCollection();
+        services.AddCommandBehavior(typeof(FirstBehavior<>));
+
+        Assert.Throws<InvalidOperationException>(
+            () => services.AddCqrs(options => options.AddOpenBehavior(typeof(FirstBehavior<>))));
+    }
+
+    [Fact]
+    public void AddLoggingBehavior_WhenCalledTwice_Throws()
+    {
+        var services = new ServiceCollection();
+        services.AddLoggingBehavior();
+
+        Assert.Throws<InvalidOperationException>(() => services.AddLoggingBehavior());
+    }
 }

@@ -6,7 +6,7 @@
     <Nullable>enable</Nullable>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <PackageId>CoreLabs.Cqrs</PackageId>
-    <Version>1.1.1</Version>
+    <Version>1.2.0</Version>
     <Authors>CoreLabs</Authors>
     <Description>Lightweight in-process CQRS dispatcher (mediator) for .NET: commands, queries and pipeline behaviors with logging and metrics.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
