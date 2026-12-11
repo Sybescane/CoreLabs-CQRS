@@ -3,6 +3,7 @@
 ![CoreLabs.Cqrs logo](icon.png)
 
 [![CI](https://github.com/Sybescane/CoreLabs-CQRS/actions/workflows/ci.yml/badge.svg)](https://github.com/Sybescane/CoreLabs-CQRS/actions/workflows/ci.yml)
+[![Coverage](https://codecov.io/gh/Sybescane/CoreLabs-CQRS/branch/main/graph/badge.svg)](https://codecov.io/gh/Sybescane/CoreLabs-CQRS)
 [![NuGet](https://img.shields.io/nuget/v/CoreLabs.Cqrs.svg)](https://www.nuget.org/packages/CoreLabs.Cqrs)
 
 Lightweight in-process CQRS dispatcher (mediator) for .NET: commands, queries and pipeline behaviors
