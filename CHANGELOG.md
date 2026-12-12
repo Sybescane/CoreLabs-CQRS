@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `net11.0` target framework; the package now covers .NET 8, 9, 10 and 11. Tests run on all
+  supported target frameworks.
+
 ### Changed
 
 - Duplicate pipeline behavior registration (the same behavior type registered twice for the

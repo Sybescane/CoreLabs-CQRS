@@ -23,10 +23,10 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 11.0.x
 
       - name: Test
-        run: dotnet test CoreLabs.Cqrs.UnitTests/CoreLabs.Cqrs.UnitTests.csproj --framework net10.0 --configuration Release
+        run: dotnet test CoreLabs.Cqrs.UnitTests/CoreLabs.Cqrs.UnitTests.csproj --framework net11.0 --configuration Release
 
       - name: Pack
         run: dotnet pack CoreLabs.Cqrs/CoreLabs.Cqrs.csproj --configuration Release --output ./artifacts
