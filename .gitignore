@@ -23,6 +23,7 @@ TestResults/
 *.trx
 
 # Coverage
+coverage/
 coverage*.xml
 coverage*.json
 *.coverage

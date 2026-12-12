@@ -44,7 +44,8 @@ public static class CqrsRegistration
 
     /// <summary>
     /// Adds an open-generic pipeline behavior. The behavior kind (command, command with result
-    /// or query) is inferred from the implemented interface.
+    /// or query) is inferred from the implemented interface. Registering the same behavior type
+    /// twice throws an <see cref="InvalidOperationException"/>.
     /// </summary>
     public static IServiceCollection AddOpenBehavior(
         this IServiceCollection services,
@@ -89,7 +90,8 @@ public static class CqrsRegistration
     }
 
     /// <summary>
-    /// Adds an open-generic behavior for commands without a result.
+    /// Adds an open-generic behavior for commands without a result. Registering the same
+    /// behavior type twice throws an <see cref="InvalidOperationException"/>.
     /// </summary>
     public static IServiceCollection AddCommandBehavior(
         this IServiceCollection services,
@@ -100,7 +102,8 @@ public static class CqrsRegistration
     }
 
     /// <summary>
-    /// Adds an open-generic behavior for commands with a result.
+    /// Adds an open-generic behavior for commands with a result. Registering the same
+    /// behavior type twice throws an <see cref="InvalidOperationException"/>.
     /// </summary>
     public static IServiceCollection AddCommandResultBehavior(
         this IServiceCollection services,
@@ -111,7 +114,8 @@ public static class CqrsRegistration
     }
 
     /// <summary>
-    /// Adds an open-generic behavior for queries.
+    /// Adds an open-generic behavior for queries. Registering the same behavior type twice
+    /// throws an <see cref="InvalidOperationException"/>.
     /// </summary>
     public static IServiceCollection AddQueryBehavior(
         this IServiceCollection services,
@@ -122,9 +126,24 @@ public static class CqrsRegistration
     }
 
     /// <summary>
+    /// Adds the built-in logging pipeline behaviors for commands and queries.
+    /// </summary>
+    public static IServiceCollection AddLoggingBehavior(this IServiceCollection services)
+    {
+        services.AddCommandBehavior(typeof(LoggingCommandPipelineBehavior<>));
+        services.AddCommandResultBehavior(typeof(LoggingCommandPipelineBehavior<,>));
+        services.AddQueryBehavior(typeof(LoggingQueryPipelineBehavior<,>));
+
+        return services;
+    }
+
+    /// <summary>
     /// Adds logging pipeline behaviors for commands and queries.
     /// When an argument is <see langword="null"/>, the built-in logging behavior is used.
     /// </summary>
+    [Obsolete(
+        "Use the parameterless AddLoggingBehavior() or AddCqrs(options => options.AddOpenBehavior(...)) instead. " +
+        "The Type parameters will be removed in version 2.0.")]
     public static IServiceCollection AddLoggingBehavior(
         this IServiceCollection services,
         Type? commandBehaviorType = null,
@@ -139,16 +158,46 @@ public static class CqrsRegistration
     }
 
     /// <summary>
+    /// Adds the built-in metrics pipeline behaviors for commands and queries and enables the
+    /// <see cref="CqrsMetrics"/> implementation unless a custom <see cref="ICqrsMetrics"/>
+    /// was already registered.
+    /// </summary>
+    public static IServiceCollection AddMetricsBehavior(this IServiceCollection services)
+    {
+        return AddMetricsBehaviorsCore(
+            services,
+            typeof(MetricsCommandPipelineBehavior<>),
+            typeof(MetricsCommandPipelineBehavior<,>),
+            typeof(MetricsQueryPipelineBehavior<,>));
+    }
+
+    /// <summary>
     /// Adds metrics pipeline behaviors for commands and queries and enables the built-in
     /// <see cref="CqrsMetrics"/> implementation unless a custom <see cref="ICqrsMetrics"/>
     /// was already registered. When an argument is <see langword="null"/>, the built-in
     /// metrics behavior is used.
     /// </summary>
+    [Obsolete(
+        "Use the parameterless AddMetricsBehavior() or AddCqrs(options => options.AddOpenBehavior(...)) instead. " +
+        "The Type parameters will be removed in version 2.0.")]
     public static IServiceCollection AddMetricsBehavior(
         this IServiceCollection services,
         Type? commandBehaviorType = null,
         Type? commandResultBehaviorType = null,
         Type? queryBehaviorType = null)
+    {
+        return AddMetricsBehaviorsCore(
+            services,
+            commandBehaviorType ?? typeof(MetricsCommandPipelineBehavior<>),
+            commandResultBehaviorType ?? typeof(MetricsCommandPipelineBehavior<,>),
+            queryBehaviorType ?? typeof(MetricsQueryPipelineBehavior<,>));
+    }
+
+    private static IServiceCollection AddMetricsBehaviorsCore(
+        IServiceCollection services,
+        Type commandBehaviorType,
+        Type commandResultBehaviorType,
+        Type queryBehaviorType)
     {
         var metricsDescriptor = services.LastOrDefault(descriptor => descriptor.ServiceType == typeof(ICqrsMetrics));
 
@@ -161,9 +210,9 @@ public static class CqrsRegistration
             services.Replace(ServiceDescriptor.Singleton<ICqrsMetrics, CqrsMetrics>());
         }
 
-        services.AddCommandBehavior(commandBehaviorType ?? typeof(MetricsCommandPipelineBehavior<>));
-        services.AddCommandResultBehavior(commandResultBehaviorType ?? typeof(MetricsCommandPipelineBehavior<,>));
-        services.AddQueryBehavior(queryBehaviorType ?? typeof(MetricsQueryPipelineBehavior<,>));
+        services.AddCommandBehavior(commandBehaviorType);
+        services.AddCommandResultBehavior(commandResultBehaviorType);
+        services.AddQueryBehavior(queryBehaviorType);
 
         return services;
     }
@@ -286,6 +335,14 @@ public static class CqrsRegistration
             throw new ArgumentException(
                 $"Behavior type {implementationType.Name} must implement {serviceType.Name}.",
                 nameof(implementationType));
+        }
+
+        if (services.Any(descriptor =>
+                descriptor.ServiceType == serviceType && descriptor.ImplementationType == implementationType))
+        {
+            throw new InvalidOperationException(
+                $"Behavior type {implementationType.FullName} is already registered for {serviceType.FullName}. " +
+                "Each behavior executes once per registration; remove the duplicate registration.");
         }
 
         services.AddScoped(serviceType, implementationType);
